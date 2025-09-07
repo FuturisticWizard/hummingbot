@@ -1,0 +1,24 @@
+nodeURL: https://solana-mainnet.g.alchemy.com/v2/jHYjMMXW29ju83cML7ZN5SF8nafBLxYn
+nativeCurrencySymbol: SOL
+
+# Default compute units for a transaction
+# This sets the compute unit limit for transactions when not specified by the user
+defaultComputeUnits: 200000
+
+# Confirmation polling interval in seconds
+# How often to check if a submitted transaction has been confirmed (inner retry loop)
+# Increased from 2s to 3s to reduce RPC load and give more time for network propagation
+confirmRetryInterval: 3.0
+
+# Number of confirmation polling attempts
+# How many times to poll for confirmation before considering the transaction unconfirmed
+# Increased from 30 to 40 to allow up to 120 seconds for confirmation (40 × 3s = 120s)
+confirmRetryCount: 40
+
+# Floor percentile of recent priority fee samples used to estimate gasPrice for a transaction
+# Use the Nth percentile of recent priority fees as the base fee (90 = 90th percentile)
+basePriorityFeePct: 90
+
+# Minimum priority fee per compute unit in lamports
+# This sets the floor for priority fees to ensure transactions are processed (default: 0.1 lamports/CU)
+minPriorityFeePerCU: 0.1

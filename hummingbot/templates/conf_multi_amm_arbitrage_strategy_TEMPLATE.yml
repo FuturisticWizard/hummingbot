@@ -1,0 +1,85 @@
+##########################################
+### Multi-AMM Arbitrage strategy config ###
+##########################################
+
+template_version: 1
+strategy: null
+
+# The following configurations are only required for the Multi-AMM arbitrage trading strategy
+
+# Trading pairs configuration
+# Format: pair_name:connector1:connector2:market1:market2
+# Multiple pairs separated by commas
+# Example: BTC-USDT:binance:uniswap_ethereum:BTC-USDT:WBTC-USDT,ETH-USDC:coinbase_pro:sushiswap_ethereum:ETH-USD:ETH-USDC
+trading_pairs: null
+
+# Order amounts for each pair (comma-separated)
+# Must match the number of trading pairs
+# Example: 0.01,1.0,0.5
+order_amounts: null
+
+# Minimum profitability targets for each pair in percentage
+# Must match the number of trading pairs
+# Example: 0.5,0.3,0.4 (means 0.5%, 0.3%, 0.4%)
+min_profitabilities: null
+
+# Slippage buffers for first connectors in percentage
+# Must match the number of trading pairs
+# Example: 0.1,0.2,0.1 (means 0.1%, 0.2%, 0.1%)
+market_1_slippage_buffers: 0.0
+
+# Slippage buffers for second connectors in percentage
+# Must match the number of trading pairs
+# Example: 1.0,1.5,1.0 (means 1.0%, 1.5%, 1.0%)
+market_2_slippage_buffers: 1.0
+
+# Weights for each pair (higher weight = higher priority)
+# Must match the number of trading pairs
+# Example: 1.0,0.8,1.2
+pair_weights: 1.0
+
+# Maximum number of pairs to trade simultaneously
+# Range: 1-10
+max_concurrent_pairs: 3
+
+# Whether to submit both arbitrage orders concurrently
+# If false, bot waits for first order to fill before submitting second order
+concurrent_orders_submission: true
+
+# Rate source configuration
+# When true: Uses rate oracle (like CoinGecko) for real-time conversion rates
+# When false: Uses fixed conversion rate specified in quote_conversion_rate
+rate_oracle_enabled: true
+
+# Fixed conversion rate between quote assets (only used when rate_oracle_enabled is false)
+# Example: If trading USDT and USDC pairs, set to 1.0 for 1:1 conversion
+quote_conversion_rate: 1
+
+# Status report interval in seconds
+# How often to refresh status reports
+status_report_interval: 900
+
+##############################################
+### Advanced Configuration (Optional)     ###
+##############################################
+
+# Gas token for transaction fees calculation
+# Default is ETH for Ethereum-based networks
+gas_token: ETH
+
+# Gas price in quote asset terms for profitability calculations
+# Example: If gas_price is 3500 and quote asset is USDC, then 1 ETH = 3500 USDC
+gas_price: 2000
+
+##############################################
+### Example Configuration                 ###
+##############################################
+
+# Example setup for trading BTC-USDT and ETH-USDC pairs:
+# trading_pairs: BTC-USDT:binance:uniswap_ethereum:BTC-USDT:WBTC-USDT,ETH-USDC:coinbase_pro:sushiswap_ethereum:ETH-USD:ETH-USDC
+# order_amounts: 0.01,1.0
+# min_profitabilities: 0.5,0.3
+# market_1_slippage_buffers: 0.1,0.1
+# market_2_slippage_buffers: 1.0,1.0
+# pair_weights: 1.0,0.8
+# max_concurrent_pairs: 2

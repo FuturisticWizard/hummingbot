@@ -1,0 +1,62 @@
+2025-09-07 02:47:14 | info | 	⚡️ Gateway version 2.8.0 starting at https://localhost:15888
+2025-09-07 02:47:14 | info | 	🔧 Log level configured as: debug
+2025-09-07 02:47:14 | info | 	Checking for processes using port 15888...
+2025-09-07 02:47:14 | info | 	No process found using port 15888
+2025-09-07 02:47:14 | info | 	🟢 Running in secured mode with behind HTTPS endpoints
+2025-09-07 02:47:16 | info | 	📓 Documentation available at https://localhost:15888/docs
+2025-09-07 11:18:32 | info | 	⚡️ Gateway version 2.8.0 starting at https://localhost:15888
+2025-09-07 11:18:32 | info | 	🔧 Log level configured as: debug
+2025-09-07 11:18:32 | info | 	Checking for processes using port 15888...
+2025-09-07 11:18:32 | info | 	No process found using port 15888
+2025-09-07 11:18:32 | info | 	🟢 Running in secured mode with behind HTTPS endpoints
+2025-09-07 11:18:33 | info | 	📓 Documentation available at https://localhost:15888/docs
+2025-09-07 13:04:06 | info | 	⚡️ Gateway version 2.8.0 starting at https://localhost:15888
+2025-09-07 13:04:06 | info | 	🔧 Log level configured as: debug
+2025-09-07 13:04:06 | info | 	Checking for processes using port 15888...
+2025-09-07 13:04:06 | info | 	No process found using port 15888
+2025-09-07 13:04:06 | info | 	🟢 Running in secured mode with behind HTTPS endpoints
+2025-09-07 13:04:09 | info | 	📓 Documentation available at https://localhost:15888/docs
+2025-09-07 13:05:39 | info | 	Getting available DEX connectors and networks
+2025-09-07 13:05:39 | info | 	Available connectors: jupiter, meteora, raydium, uniswap, 0x
+2025-09-07 13:05:39 | info | 	Getting available blockchain networks
+2025-09-07 13:05:39 | info | 	Available chains: ethereum (9 networks), solana (2 networks)
+2025-09-07 13:05:39 | info | 	Getting all configuration namespaces
+2025-09-07 13:05:39 | info | 	Found 19 namespaces: 0x, ethereum, ethereum-arbitrum, ethereum-avalanche, ethereum-base, ethereum-bsc, ethereum-celo, ethereum-mainnet, ethereum-optimism, ethereum-polygon, ethereum-sepolia, jupiter, meteora, raydium, server, solana, solana-devnet, solana-mainnet-beta, uniswap
+2025-09-07 13:05:39 | info | 	Getting all configurations
+2025-09-07 13:10:44 | info | 	Getting available DEX connectors and networks
+2025-09-07 13:10:44 | info | 	Available connectors: jupiter, meteora, raydium, uniswap, 0x
+2025-09-07 13:10:44 | info | 	Getting available blockchain networks
+2025-09-07 13:10:44 | info | 	Available chains: ethereum (9 networks), solana (2 networks)
+2025-09-07 13:10:44 | info | 	Getting all configuration namespaces
+2025-09-07 13:10:44 | info | 	Found 19 namespaces: 0x, ethereum, ethereum-arbitrum, ethereum-avalanche, ethereum-base, ethereum-bsc, ethereum-celo, ethereum-mainnet, ethereum-optimism, ethereum-polygon, ethereum-sepolia, jupiter, meteora, raydium, server, solana, solana-devnet, solana-mainnet-beta, uniswap
+2025-09-07 13:10:44 | info | 	Getting all configurations
+2025-09-07 13:11:36 | info | 	Getting available DEX connectors and networks
+2025-09-07 13:11:36 | info | 	Available connectors: jupiter, meteora, raydium, uniswap, 0x
+2025-09-07 13:11:36 | info | 	Getting configuration for namespace: solana
+2025-09-07 13:11:36 | info | 	Getting configuration for namespace: solana
+2025-09-07 13:11:37 | info | 	Initializing Solana connector for network: mainnet-beta, nodeURL: https://solana-mainnet.g.alchemy.com/v2/jHYjMMXW29ju83cML7ZN5SF8nafBLxYn
+2025-09-07 13:11:37 | info | 	Initializing Solana connector for network: mainnet-beta, nodeURL: https://solana-mainnet.g.alchemy.com/v2/jHYjMMXW29ju83cML7ZN5SF8nafBLxYn
+2025-09-07 13:11:37 | info | 	Initializing Solana connector for network: mainnet-beta, nodeURL: https://solana-mainnet.g.alchemy.com/v2/jHYjMMXW29ju83cML7ZN5SF8nafBLxYn
+2025-09-07 13:11:37 | info | 	Loaded 11 tokens for solana/mainnet-beta
+2025-09-07 13:11:37 | info | 	Loaded 11 tokens for solana/mainnet-beta
+2025-09-07 13:11:37 | info | 	Loaded 11 tokens for solana/mainnet-beta
+2025-09-07 13:11:37 | info | 	Getting configuration for namespace: solana-mainnet-beta
+2025-09-07 13:11:37 | info | 	Getting configuration for namespace: solana-mainnet-beta
+2025-09-07 13:11:37 | info | 	Found 74 token accounts for AjwUmCYXFiNBixzwmfeigynPeY863Zg95ZYwb8Crm9pW
+2025-09-07 13:11:37 | warn | 	Token not recognized: WIF
+2025-09-07 13:11:41 | info | 	Using Jupiter free tier (no API key)
+2025-09-07 13:11:41 | info | 	Initialized Jupiter for network:
+2025-09-07 13:12:08 | info | 	Found 74 token accounts for AjwUmCYXFiNBixzwmfeigynPeY863Zg95ZYwb8Crm9pW
+2025-09-07 13:12:08 | warn | 	Token not recognized: WIF
+2025-09-07 13:12:39 | info | 	Found 74 token accounts for AjwUmCYXFiNBixzwmfeigynPeY863Zg95ZYwb8Crm9pW
+2025-09-07 13:12:39 | warn | 	Token not recognized: WIF
+2025-09-07 13:13:10 | info | 	Found 74 token accounts for AjwUmCYXFiNBixzwmfeigynPeY863Zg95ZYwb8Crm9pW
+2025-09-07 13:13:10 | warn | 	Token not recognized: WIF
+2025-09-07 13:13:41 | info | 	Found 74 token accounts for AjwUmCYXFiNBixzwmfeigynPeY863Zg95ZYwb8Crm9pW
+2025-09-07 13:13:41 | warn | 	Token not recognized: WIF
+2025-09-07 13:14:12 | info | 	Found 74 token accounts for AjwUmCYXFiNBixzwmfeigynPeY863Zg95ZYwb8Crm9pW
+2025-09-07 13:14:12 | warn | 	Token not recognized: WIF
+2025-09-07 13:14:43 | info | 	Found 74 token accounts for AjwUmCYXFiNBixzwmfeigynPeY863Zg95ZYwb8Crm9pW
+2025-09-07 13:14:43 | warn | 	Token not recognized: WIF
+2025-09-07 13:15:14 | info | 	Found 74 token accounts for AjwUmCYXFiNBixzwmfeigynPeY863Zg95ZYwb8Crm9pW
+2025-09-07 13:15:14 | warn | 	Token not recognized: WIF

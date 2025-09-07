@@ -1,0 +1,36 @@
+2025-09-06 10:52:30 | info | 	⚡️ Gateway version 2.8.0 starting at http://localhost:15888
+2025-09-06 10:52:30 | info | 	🔧 Log level configured as: debug
+2025-09-06 10:52:30 | info | 	Checking for processes using port 15888...
+2025-09-06 10:52:30 | info | 	No process found using port 15888
+2025-09-06 10:52:30 | info | 	🔴 Running in development mode with (unsafe!) HTTP endpoints
+2025-09-06 10:52:32 | info | 	📓 Documentation available at http://localhost:15888/docs
+2025-09-06 10:56:58 | info | 	⚡️ Gateway version 2.8.0 starting at http://localhost:15888
+2025-09-06 10:56:58 | info | 	🔧 Log level configured as: debug
+2025-09-06 10:56:58 | info | 	Checking for processes using port 15888...
+2025-09-06 10:56:58 | info | 	No process found using port 15888
+2025-09-06 10:56:58 | info | 	🔴 Running in development mode with (unsafe!) HTTP endpoints
+2025-09-06 10:57:02 | info | 	📓 Documentation available at http://localhost:15888/docs
+2025-09-06 11:02:08 | info | 	⚡️ Gateway version 2.8.0 starting at https://localhost:15888
+2025-09-06 11:02:08 | info | 	🔧 Log level configured as: debug
+2025-09-06 11:02:08 | info | 	Checking for processes using port 15888...
+2025-09-06 11:02:08 | info | 	No process found using port 15888
+2025-09-06 11:02:08 | info | 	🟢 Running in secured mode with behind HTTPS endpoints
+2025-09-06 11:02:10 | info | 	📓 Documentation available at https://localhost:15888/docs
+2025-09-06 11:06:36 | info | 	⚡️ Gateway version 2.8.0 starting at http://localhost:15888
+2025-09-06 11:06:36 | info | 	🔧 Log level configured as: debug
+2025-09-06 11:06:36 | info | 	Checking for processes using port 15888...
+2025-09-06 11:06:36 | info | 	No process found using port 15888
+2025-09-06 11:06:36 | info | 	🔴 Running in development mode with (unsafe!) HTTP endpoints
+2025-09-06 11:06:37 | info | 	📓 Documentation available at http://localhost:15888/docs
+2025-09-06 11:08:23 | info | 	⚡️ Gateway version 2.8.0 starting at https://localhost:15888
+2025-09-06 11:08:23 | info | 	🔧 Log level configured as: debug
+2025-09-06 11:08:23 | info | 	Checking for processes using port 15888...
+2025-09-06 11:08:23 | info | 	No process found using port 15888
+2025-09-06 11:08:23 | info | 	🟢 Running in secured mode with behind HTTPS endpoints
+2025-09-06 11:08:24 | info | 	📓 Documentation available at https://localhost:15888/docs
+2025-09-06 11:22:24 | info | 	⚡️ Gateway version 2.8.0 starting at https://localhost:15888
+2025-09-06 11:22:24 | info | 	🔧 Log level configured as: debug
+2025-09-06 11:22:24 | info | 	Checking for processes using port 15888...
+2025-09-06 11:22:24 | info | 	No process found using port 15888
+2025-09-06 11:22:24 | info | 	🟢 Running in secured mode with behind HTTPS endpoints
+2025-09-06 11:22:25 | info | 	📓 Documentation available at https://localhost:15888/docs

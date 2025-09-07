@@ -421,7 +421,8 @@ def gateway_connector_trading_pairs(connector: str) -> List[str]:
     """
     ret_val = []
     for conn, t_pair in requried_connector_trading_pairs.items():
-        if AllConnectorSettings.get_connector_settings()[conn].uses_gateway_generic_connector() and \
+        if conn is not None and conn in AllConnectorSettings.get_connector_settings() and \
+           AllConnectorSettings.get_connector_settings()[conn].uses_gateway_generic_connector() and \
            conn == connector:
             ret_val += t_pair
     return ret_val

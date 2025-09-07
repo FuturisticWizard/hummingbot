@@ -44,10 +44,12 @@ class MexcAuth(AuthBase):
 
     def add_auth_to_params(self,
                            params: Dict[str, Any]):
+        # Use synchronized time from time provider to avoid timestamp issues
         timestamp = int(self.time_provider.time() * 1e3)
 
         request_params = OrderedDict(params or {})
         request_params["timestamp"] = timestamp
+        request_params["recvWindow"] = 5000  # Reduced to 5 seconds for better synchronization
 
         signature = self._generate_signature(params=request_params)
         request_params["signature"] = signature

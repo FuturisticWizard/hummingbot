@@ -1,18 +1,22 @@
 import asyncio
 import logging
+import threading
 from decimal import Decimal
 from functools import lru_cache
-from typing import Callable, Dict, List, Optional, Tuple, cast
+from typing import TYPE_CHECKING, Callable, Dict, List, Optional, Tuple, cast
 
-import pandas as pd
+import pandas as pd  # pyright: ignore[reportMissingImports]
 
 from hummingbot.client.performance import PerformanceMetrics
 from hummingbot.client.settings import AllConnectorSettings
-from hummingbot.connector.connector_base import ConnectorBase
-from hummingbot.core.clock import Clock
-from hummingbot.core.data_type.limit_order import LimitOrder
-from hummingbot.core.data_type.market_order import MarketOrder
-from hummingbot.core.data_type.trade_fee import TokenAmount
+
+if TYPE_CHECKING:
+    from hummingbot.connector.connector_base import ConnectorBase  # pyright: ignore[reportMissingImports]
+
+from hummingbot.core.clock import Clock  # pyright: ignore[reportMissingImports]
+from hummingbot.core.data_type.limit_order import LimitOrder  # pyright: ignore[reportMissingImports]
+from hummingbot.core.data_type.market_order import MarketOrder  # pyright: ignore[reportMissingImports]
+from hummingbot.core.data_type.trade_fee import TokenAmount  # pyright: ignore[reportMissingImports]
 from hummingbot.core.event.events import (
     BuyOrderCompletedEvent,
     MarketOrderFailureEvent,
@@ -26,7 +30,7 @@ from hummingbot.logger import HummingbotLogger
 from hummingbot.strategy.amm_arb.data_types import ArbProposalSide
 from hummingbot.strategy.amm_arb.utils import ArbProposal, create_arb_proposals
 from hummingbot.strategy.market_trading_pair_tuple import MarketTradingPairTuple
-from hummingbot.strategy.strategy_py_base import StrategyPyBase
+from hummingbot.strategy.strategy_py_base import StrategyPyBase  # pyright: ignore[reportMissingImports]
 
 NaN = float("nan")
 s_decimal_zero = Decimal(0)
@@ -118,6 +122,24 @@ class AmmArbStrategy(StrategyPyBase):
 
         self._order_id_side_map: Dict[str, ArbProposalSide] = {}
 
+        # Initialize profit tracking
+        self._completed_orders: Dict[str, Tuple[str, Optional[str]]] = {}  # order_id -> (trade_type, tx_hash)
+        self._profit_calculation_lock = threading.Lock()
+
+        # Import profit tracker
+        try:
+            import os
+            import sys
+            sys.path.append(os.path.join(os.path.dirname(__file__), '../../../..'))
+            from profit_tracker import ArbitrageProfitTracker
+            self._profit_tracker = ArbitrageProfitTracker(
+                db_path=os.path.join(os.path.dirname(__file__), '../../../data/conf_amm_arb_1.sqlite'),
+                rate_source=rate_source
+            )
+        except Exception as e:
+            self.logger().warning(f"Could not initialize profit tracker: {e}")
+            self._profit_tracker = None
+
     @property
     def all_markets_ready(self) -> bool:
         return self._all_markets_ready
@@ -187,6 +209,9 @@ class AmmArbStrategy(StrategyPyBase):
             else:
                 self.logger().info("Markets are ready. Trading started.")
 
+        # Cleanup stale orders periodically
+        self.cleanup_stale_orders()
+
         if self.ready_for_new_arb_trades():
             if self._main_task is None or self._main_task.done():
                 self._main_task = safe_ensure_future(self.main())
@@ -220,7 +245,7 @@ class AmmArbStrategy(StrategyPyBase):
             ) >= self._min_profitability
         ]
         if len(profitable_arb_proposals) == 0:
-            if self._last_no_arb_reported < self.current_timestamp - 20.:
+            if self._last_no_arb_reported < self.current_timestamp - 5.:
                 self.logger().info("No arbitrage opportunity.\n" +
                                    "\n".join(self.short_proposal_msg(self._all_arb_proposals, False)))
                 self._last_no_arb_reported = self.current_timestamp
@@ -341,12 +366,43 @@ class AmmArbStrategy(StrategyPyBase):
 
     def ready_for_new_arb_trades(self) -> bool:
         """
-        Returns True if there is no outstanding unfilled order.
+        Returns True if ready for new arbitrage trades.
+        Checks for active orders and applies reasonable cooldown logic.
         """
-        # outstanding_orders = self.market_info_to_active_orders.get(self._market_info, [])
-        for market_info in [self._market_info_1, self._market_info_2]:
-            if len(self.market_info_to_active_orders.get(market_info, [])) > 0:
-                return False
+        # Check for active orders on both markets
+        market_1_active = self.market_info_to_active_orders.get(self._market_info_1, [])
+        market_2_active = self.market_info_to_active_orders.get(self._market_info_2, [])
+
+        total_active = len(market_1_active) + len(market_2_active)
+
+        # Log active orders for debugging (only every 30 seconds to avoid spam)
+        if hasattr(self, '_last_ready_check_log'):
+            if self.current_timestamp - self._last_ready_check_log > 30:
+                self._last_ready_check_log = self.current_timestamp
+                if total_active > 0:
+                    self.logger().info(f"Active orders blocking new trades: {self._market_info_1.market.display_name}={len(market_1_active)}, {self._market_info_2.market.display_name}={len(market_2_active)}")
+                    # Log order details for debugging
+                    for market_info, orders in [(self._market_info_1, market_1_active), (self._market_info_2, market_2_active)]:
+                        for order in orders:
+                            trade_type_str = getattr(order.trade_type, 'name', str(order.trade_type)) if hasattr(order, 'trade_type') and order.trade_type else 'UNKNOWN'
+                            self.logger().info(f"  Active order on {market_info.market.display_name}: {order.client_order_id} ({trade_type_str})")
+        else:
+            self._last_ready_check_log = self.current_timestamp
+
+        # Allow new trades if no active orders
+        if total_active == 0:
+            return True
+
+        # If concurrent orders are disabled, be more strict
+        if not self._concurrent_orders_submission:
+            return False
+
+        # With concurrent orders enabled, allow up to 2 active orders (one per market)
+        # This prevents getting stuck if orders don't cleanup properly
+        max_concurrent = 2
+        if total_active >= max_concurrent:
+            return False
+
         return True
 
     def short_proposal_msg(self, arb_proposal: List[ArbProposal], indented: bool = True) -> List[str]:
@@ -378,6 +434,67 @@ class AmmArbStrategy(StrategyPyBase):
         data = [[quotes_pair, PerformanceMetrics.smart_round(self._rate_source.get_pair_rate(quotes_pair))],
                 [bases_pair, PerformanceMetrics.smart_round(self._rate_source.get_pair_rate(bases_pair))]]
         return pd.DataFrame(data=data, columns=columns)
+
+    def get_profit_summary_df(self):
+        """Get arbitrage profit summary for display in strategy status"""
+        if not self._profit_tracker:
+            return None
+
+        try:
+            # Get profit data for different time periods
+            summary_24h = self._profit_tracker.get_profit_summary(days=1)
+            summary_7d = self._profit_tracker.get_profit_summary(days=7)
+            summary_30d = self._profit_tracker.get_profit_summary(days=30)
+
+            columns = ["Period", "Trades", "Net Profit (USDT)", "Win Rate", "Avg Profit"]
+            data = []
+
+            for period, summary in [("24h", summary_24h), ("7d", summary_7d), ("30d", summary_30d)]:
+                if summary.get('trade_count', 0) > 0:
+                    data.append([
+                        period,
+                        f"{summary['trade_count']}",
+                        f"${summary['total_profit_usdt']:.4f}",
+                        f"{summary['win_rate']:.1f}%",
+                        f"${summary['avg_profit_usdt']:.4f}"
+                    ])
+                else:
+                    data.append([period, "0", "$0.0000", "0%", "$0.0000"])
+
+            if data:
+                return pd.DataFrame(data=data, columns=columns)
+            return None
+
+        except Exception as e:
+            self.logger().warning(f"Error getting profit summary: {e}")
+            return None
+
+    def show_profit_report(self, days: int = 30):
+        """Display detailed profit report"""
+        if not self._profit_tracker:
+            self.logger().info("Profit tracking is not available. Please check the profit tracker initialization.")
+            return
+
+        try:
+            summary = self._profit_tracker.get_profit_summary(days)
+
+            self.logger().info(f"\n📊 ARBITRAGE PROFIT REPORT (Last {days} days)")
+            self.logger().info("=" * 50)
+
+            if summary.get('trade_count', 0) > 0:
+                self.logger().info(f"Total Trades: {summary['trade_count']}")
+                self.logger().info(f"Total Net Profit: ${summary['total_profit_usdt']:.4f} USDT")
+                self.logger().info(f"Average Profit per Trade: ${summary['avg_profit_usdt']:.4f} USDT")
+                self.logger().info(f"Best Trade: ${summary['max_profit_usdt']:.4f} USDT")
+                self.logger().info(f"Worst Trade: ${summary['min_profit_usdt']:.4f} USDT")
+                self.logger().info(f"Win Rate: {summary['win_rate']:.1f}%")
+                self.logger().info(f"Profitable Trades: {summary['profitable_trades']}")
+                self.logger().info(f"Losing Trades: {summary['losing_trades']}")
+            else:
+                self.logger().info("No arbitrage trades found in the specified period.")
+
+        except Exception as e:
+            self.logger().error(f"Error displaying profit report: {e}")
 
     async def format_status(self) -> str:
         """
@@ -433,6 +550,14 @@ class AmmArbStrategy(StrategyPyBase):
         lines.extend(["", f"  Exchange Rates: ({str(self._rate_source)})"] +
                      ["    " + line for line in str(fixed_rates_df).split("\n")])
 
+        # Add profit summary section
+        profit_df = self.get_profit_summary_df()
+        if profit_df is not None:
+            lines.extend(["", "  Arbitrage Profits:"] +
+                         ["    " + line for line in profit_df.to_string(index=False).split("\n")])
+        else:
+            lines.extend(["", "  Arbitrage Profits:", "    No profit data available (profit tracker not initialized)"])
+
         warning_lines = self.network_warning([self._market_info_1])
         warning_lines.extend(self.network_warning([self._market_info_2]))
         warning_lines.extend(self.balance_warning([self._market_info_1]))
@@ -459,13 +584,17 @@ class AmmArbStrategy(StrategyPyBase):
         market_info: MarketTradingPairTuple = self.order_tracker.get_market_pair_from_order_id(
             order_completed_event.order_id
         )
+        tx_hash = order_completed_event.exchange_order_id if self.is_gateway_market(market_info) else None
         log_msg: str = f"Buy order completed on {market_info.market.name}: {order_completed_event.order_id}."
-        if self.is_gateway_market(market_info):
-            log_msg += f" txHash: {order_completed_event.exchange_order_id}"
+        if tx_hash:
+            log_msg += f" txHash: {tx_hash}"
         self.log_with_clock(logging.INFO, log_msg)
         self.notify_hb_app_with_timestamp(f"Bought {order_completed_event.base_asset_amount:.8f} "
                                           f"{order_completed_event.base_asset}-{order_completed_event.quote_asset} "
                                           f"on {market_info.market.name}.")
+
+        # Track completed order for profit calculation
+        self._track_completed_order(order_completed_event.order_id, "BUY", tx_hash)
 
     def did_complete_sell_order(self, order_completed_event: SellOrderCompletedEvent):
         self.set_order_completed(order_id=order_completed_event.order_id)
@@ -473,13 +602,17 @@ class AmmArbStrategy(StrategyPyBase):
         market_info: MarketTradingPairTuple = self.order_tracker.get_market_pair_from_order_id(
             order_completed_event.order_id
         )
+        tx_hash = order_completed_event.exchange_order_id if self.is_gateway_market(market_info) else None
         log_msg: str = f"Sell order completed on {market_info.market.name}: {order_completed_event.order_id}."
-        if self.is_gateway_market(market_info):
-            log_msg += f" txHash: {order_completed_event.exchange_order_id}"
+        if tx_hash:
+            log_msg += f" txHash: {tx_hash}"
         self.log_with_clock(logging.INFO, log_msg)
         self.notify_hb_app_with_timestamp(f"Sold {order_completed_event.base_asset_amount:.8f} "
                                           f"{order_completed_event.base_asset}-{order_completed_event.quote_asset} "
                                           f"on {market_info.market.name}.")
+
+        # Track completed order for profit calculation
+        self._track_completed_order(order_completed_event.order_id, "SELL", tx_hash)
 
     def did_fail_order(self, order_failed_event: MarketOrderFailureEvent):
         self.set_order_failed(order_id=order_failed_event.order_id)
@@ -487,16 +620,109 @@ class AmmArbStrategy(StrategyPyBase):
     def did_expire_order(self, expired_event: OrderExpiredEvent):
         self.set_order_completed(order_id=expired_event.order_id)
 
+    def cleanup_stale_orders(self):
+        """
+        Cleanup any stale orders that might be stuck in the active tracker.
+        This is called periodically to prevent orders from blocking new trades indefinitely.
+        """
+        current_time = self.current_timestamp
+
+        # Check if we need to cleanup (only every 60 seconds)
+        if not hasattr(self, '_last_cleanup_time'):
+            self._last_cleanup_time = current_time
+            return
+
+        if current_time - self._last_cleanup_time < 60:
+            return
+
+        self._last_cleanup_time = current_time
+
+        # Check for orders older than 5 minutes that might be stuck
+        cleanup_threshold = 5 * 60  # 5 minutes
+        orders_removed = 0
+
+        for market_info in [self._market_info_1, self._market_info_2]:
+            active_orders = self.market_info_to_active_orders.get(market_info, [])
+
+            for order in active_orders[:]:  # Create a copy to iterate safely
+                # Check if order is old
+                order_age = current_time - (order.creation_timestamp / 1000)  # Convert to seconds
+
+                if order_age > cleanup_threshold:
+                    # Check if this order has completed events but is still in active tracker
+                    order_id = order.client_order_id
+                    arb_side = self._order_id_side_map.get(order_id)
+
+                    if arb_side and arb_side.is_completed:
+                        # Order has completed but is still in active tracker - remove it
+                        self.logger().warning(f"Cleaning up stale completed order: {order_id} on {market_info.market.display_name} (age: {order_age / 60:.1f}min)")
+                        try:
+                            active_orders.remove(order)
+                            orders_removed += 1
+                        except ValueError:
+                            pass  # Already removed
+                    elif order_age > cleanup_threshold * 2:  # 10 minutes
+                        # Very old order, force cleanup
+                        self.logger().warning(f"Force cleaning up very old order: {order_id} on {market_info.market.display_name} (age: {order_age / 60:.1f}min)")
+                        try:
+                            active_orders.remove(order)
+                            orders_removed += 1
+                            # Also clean from our tracking
+                            self._order_id_side_map.pop(order_id, None)
+                        except ValueError:
+                            pass
+
+        if orders_removed > 0:
+            self.logger().info(f"Cleaned up {orders_removed} stale orders from active tracker")
+
     @property
-    def tracked_limit_orders(self) -> List[Tuple[ConnectorBase, LimitOrder]]:
+    def tracked_limit_orders(self) -> List[Tuple["ConnectorBase", LimitOrder]]:
         return self._sb_order_tracker.tracked_limit_orders
 
     @property
-    def tracked_market_orders(self) -> List[Tuple[ConnectorBase, MarketOrder]]:
+    def tracked_market_orders(self) -> List[Tuple["ConnectorBase", MarketOrder]]:
         return self._sb_order_tracker.tracked_market_orders
 
     def start(self, clock: Clock, timestamp: float):
         super().start(clock, timestamp)
+
+    def _track_completed_order(self, order_id: str, trade_type: str, tx_hash: Optional[str]):
+        """Track completed orders and calculate profit when both buy/sell complete"""
+        if not self._profit_tracker:
+            return
+
+        with self._profit_calculation_lock:
+            self._completed_orders[order_id] = (trade_type, tx_hash)
+
+            # Check if we have a complete arbitrage pair
+            buy_orders = {oid: (ttype, hash) for oid, (ttype, hash) in self._completed_orders.items() if ttype == "BUY"}
+            sell_orders = {oid: (ttype, hash) for oid, (ttype, hash) in self._completed_orders.items() if ttype == "SELL"}
+
+            # If we have both buy and sell orders, attempt to calculate profit
+            if buy_orders and sell_orders:
+                # Use a background thread to avoid blocking the strategy
+                import threading
+
+                def calculate_profit_async():
+                    try:
+                        pairs = self._profit_tracker.find_arbitrage_pairs(minutes=5)
+                        for buy_trade, sell_trade in pairs:
+                            buy_tx_hash = buy_orders.get(buy_trade['order_id'], (None, None))[1]
+                            sell_tx_hash = sell_orders.get(sell_trade['order_id'], (None, None))[1]
+
+                            profit_data = self._profit_tracker.calculate_arbitrage_profit(
+                                buy_trade, sell_trade, buy_tx_hash, sell_tx_hash
+                            )
+                            if profit_data:
+                                self._profit_tracker.save_arbitrage_profit(profit_data)
+
+                                # Clean up tracked orders
+                                self._completed_orders.pop(buy_trade['order_id'], None)
+                                self._completed_orders.pop(sell_trade['order_id'], None)
+                    except Exception as e:
+                        self.logger().error(f"Error calculating arbitrage profit: {e}")
+
+                threading.Thread(target=calculate_profit_async, daemon=True).start()
 
     def stop(self, clock: Clock):
         if self._main_task is not None:

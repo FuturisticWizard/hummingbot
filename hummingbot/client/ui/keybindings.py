@@ -53,8 +53,12 @@ def load_key_bindings(hb) -> KeyBindings:
 
     @bindings.add("c-c")
     def do_copy(event):
-        data = get_app().layout.current_buffer.copy_selection()
-        get_app().clipboard.set_data(data)
+        try:
+            data = get_app().layout.current_buffer.copy_selection()
+            get_app().clipboard.set_data(data)
+        except (FileNotFoundError, Exception):
+            # Clipboard not available in WSL/Docker environment
+            pass
 
     @bindings.add("c-v")
     def do_paste(event):
